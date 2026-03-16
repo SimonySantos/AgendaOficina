@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Agenda Oficina</title>
+
+<!-- FullCalendar CSS e JS via CDN -->
+<link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/locales-all.global.min.js"></script>
+
+<style>
+  /* Corpo da página */
+  body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    display: flex;
+    height: 100vh;
+    background-color: #000; /* fundo preto */
+    color: #fff; /* texto branco */
+  }
+
+  /* Calendário */
+  #calendar {
+    flex: 1;
+    padding: 20px;
+    background-color: #111; /* fundo levemente diferente para calendário */
+    color: #fff;
+  }
+
+  /* Painel lateral */
+  #event-details {
+    width: 350px;
+    background: #222; /* fundo escuro */
+    border-left: 1px solid #444;
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  #event-details h3 { margin-top: 0; }
+  #event-details label { font-weight: bold; margin-top: 5px; }
+  #event-details input, #event-details textarea { width: 100%; padding: 6px; margin-top: 2px; background: #333; color: #fff; border: 1px solid #555; border-radius: 4px; }
+  #event-details button { padding: 8px; cursor: pointer; border: none; border-radius: 4px; margin-top: 5px; font-weight: bold; }
+
+  #add-event { background: #4CAF50; color: white; }
+  #edit-event { background: #2196F3; color: white; }
+  #delete-event { background: #f44336; color: white; }
+
+  /* Eventos FullCalendar */
+  .fc-event { 
+    background-color: #000 !important; 
+    color: #fff !important; 
+    border-radius: 4px; 
+    padding: 2px 4px; 
+    font-size: 0.85em; 
+    cursor: pointer;
+    border: 1px solid #ff0000; /* contorno vermelho */
+  }
+
+  /* Linhas do calendário */
+  .fc-daygrid-day-frame { border: 1px solid red; }
+</style>
+</head>
+<body>
+
+<div id="calendar"></div>
+
+<div id="event-details">
+  <h3>Cadastro/Editar Agendamento</h3>
+  <label for="nome">Nome:</label>
+  <input type="text" id="nome">
+  
+  <label for="telefone">Telefone:</label>
+  <input type="text" id="telefone">
+  
+  <label for="matricula">Matrícula do Carro:</label>
+  <input type="text" id="matricula">
+  
+  <label for="servico">Serviço:</label>
+  <input type="text" id="servico">
+  
+  <label for="obs">Observações:</label>
+  <textarea id="obs"></textarea>
+  
+  <label for="data">Data:</label>
+  <input type="date" id="data">
+  
+  <button id="add-event">Adicionar / Salvar</button>
+  <button id="delete-event">Cancelar Agendamento</button>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const calendarEl = document.getElementById('calendar');
+  let selectedEvent = null;
+  const events = [];
+
+  const calendar = new FullCalendar.Calendar(calendarEl, {
+    initialView: 'dayGridMonth',
+    height: '100%',
+    locale: 'pt-br',
+    events: events,
+    selectable: true,
+    select: function(info) {
+      document.getElementById('data').value = info.startStr;
+      selectedEvent = null;
+    },
+    eventClick: function(info) {
+      selectedEvent = info.event;
+      const props = info.event.extendedProps;
+      document.getElementById('nome').value = props.nome || '';
+      document.getElementById('telefone').value = props.telefone || '';
+      document.getElementById('matricula').value = info.event.title.split(' - ')[0] || '';
+      document.getElementById('servico').value = props.servico || '';
+      document.getElementById('obs').value = props.obs || '';
+      document.getElementById('data').value = info.event.startStr || '';
+    }
+  });
+
+  calendar.render();
+
+  document.getElementById('add-event').addEventListener('click', () => {
+    const nome = document.getElementById('nome').value.trim();
+    const telefone = document.getElementById('telefone').value.trim();
+    const matricula = document.getElementById('matricula').value.trim();
+    const servico = document.getElementById('servico').value.trim();
+    const obs = document.getElementById('obs').value.trim();
+    const data = document.getElementById('data').value;
+
+    if(!nome || !matricula || !servico || !data) {
+      return alert('Preencha todos os campos obrigatórios: Nome, Matrícula, Serviço e Data.');
+    }
+
+    const title = `${matricula} - ${servico}`;
+
+    if(selectedEvent) {
+      selectedEvent.setProp('title', title);
+      selectedEvent.setExtendedProp('nome', nome);
+      selectedEvent.setExtendedProp('telefone', telefone);
+      selectedEvent.setExtendedProp('servico', servico);
+      selectedEvent.setExtendedProp('obs', obs);
+      selectedEvent.setStart(data);
+      selectedEvent = null;
+    } else {
+      const id = String(events.length + 1);
+      const newEvent = { id, title, start: data, extendedProps: { nome, telefone, servico, obs } };
+      calendar.addEvent(newEvent);
+      events.push(newEvent);
+    }
+
+    // Limpa formulário
+    document.getElementById('nome').value = '';
+    document.getElementById('telefone').value = '';
+    document.getElementById('matricula').value = '';
+    document.getElementById('servico').value = '';
+    document.getElementById('obs').value = '';
+    document.getElementById('data').value = '';
+  });
+
+  document.getElementById('delete-event').addEventListener('click', () => {
+    if(!selectedEvent) return alert('Clique em um evento para cancelar.');
+    if(confirm('Deseja realmente cancelar este agendamento?')) {
+      selectedEvent.remove();
+      selectedEvent = null;
+      document.getElementById('nome').value = '';
+      document.getElementById('telefone').value = '';
+      document.getElementById('matricula').value = '';
+      document.getElementById('servico').value = '';
+      document.getElementById('obs').value = '';
+      document.getElementById('data').value = '';
+    }
+  });
+});
+</script>
+
+</body>
+</html>
